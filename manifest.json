@@ -1,0 +1,15 @@
+{
+ "name": "Arjuna",
+ "short_name": "Arjuna",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#1E1B4B",
+ "theme_color": "#1E1B4B",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
