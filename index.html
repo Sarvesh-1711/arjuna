@@ -45,7 +45,8 @@ main{flex:999 1 560px;min-width:0;padding:26px 30px 48px}
   main{padding:14px 12px 96px}
   main h1{font-size:23px!important}
   .job{flex-wrap:wrap;gap:12px;padding:14px}
-  .job>div:nth-child(2){flex:1 1 calc(100% - 140px)!important}
+  .job>div:not(.av):not(.side){flex:1 1 calc(100% - 140px)!important}
+  .job{position:relative}
   .job .side{flex-direction:row;width:100%}.job .side .btn{flex:1;min-height:42px}
   .filters{display:none;max-width:none;flex-basis:100%}.filters.open{display:block}.filters .card{position:static}
   .f-toggle{display:inline-flex}
@@ -149,10 +150,44 @@ body.locked{overflow:hidden}
 .lg-left{text-align:left}
 .lg-in{width:100%;box-sizing:border-box;font-size:16px;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.95);color:#111827;margin-top:6px}
 .lg-in:focus{outline:3px solid #FBBF24;outline-offset:1px}
+/* serial numbers, tabs, pages, fixed jobs header */
+.sno{flex:none;min-width:30px;height:30px;border-radius:9px;background:#EEF2FF;color:#4338CA;font:700 13px 'Space Grotesk';display:grid;place-items:center;align-self:flex-start;margin-top:8px}
+.jobs-head{position:sticky;top:0;z-index:5;background:var(--bg,#F8FAFC);padding:10px 0 8px;margin-top:-10px}
+.tabs{display:flex;gap:6px;align-items:center;margin-top:12px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:9px 12px;font:600 14px Inter,sans-serif;color:#475569;cursor:pointer}
+.tab.on{color:#4338CA;border-bottom-color:#4F46E5}
+.tcount{background:#FEF3C7;color:#92400E;border-radius:99px;padding:1px 8px;font-size:12px;margin-left:4px}
+.filters .card{top:150px;max-height:calc(100vh - 165px);overflow:auto}
+.pager{display:flex;gap:6px;justify-content:center;align-items:center;margin:8px 0 20px;flex-wrap:wrap}
+.pg{min-width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font:600 14px Inter,sans-serif;cursor:pointer}
+.pg.on{background:#4F46E5;color:#fff;border-color:#4F46E5}.pg:disabled{opacity:.4;cursor:default}.pg-gap{color:#94A3B8;padding:0 4px}
+.later-btn{color:#92400E}
+/* bell + panel */
+.bell{position:relative;margin-left:auto;background:rgba(255,255,255,.1);border:0;color:#fff;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;cursor:pointer}
+.bell:hover{background:rgba(255,255,255,.2)}
+.bell-n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#F59E0B;color:#1E1B4B;font:700 11px Inter,sans-serif;display:grid;place-items:center}
+.notif{position:fixed;z-index:90;top:16px;left:250px;width:380px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.25)}
+.ngroup{padding:6px 16px 12px}.ngroup h3{margin:8px 0 6px;font:700 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#64748B}
+.nitem{display:flex;gap:10px;padding:8px 0;border-top:1px solid #F1F5F9;font-size:14px;color:var(--ink);text-decoration:none}
+.nitem .ic{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:14px}
+.nitem.unseen{font-weight:600}.nitem.unseen .when::after{content:' • new';color:#D97706}
+.nitem .when{display:block;font-size:12px;color:#94A3B8;font-weight:400}
+.udot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2563EB;margin-right:4px;vertical-align:middle}
+@media(max-width:820px){
+  .notif{left:12px;right:12px;top:64px;width:auto}
+  .jobs-head{top:0}
+  .filters .card{max-height:none;overflow:visible}
+  .sno{position:absolute;top:-9px;left:-6px;min-width:26px;height:24px;margin:0;font-size:12px;border-radius:8px;box-shadow:0 2px 6px rgba(15,23,42,.15);background:#4F46E5;color:#fff}
+  .mbar .bell{margin-left:auto;background:none}
+}
 </style>
 
 </head>
 <body class="locked">
+  <div id="notif" class="notif" role="dialog" aria-label="Notifications" hidden>
+    <div class="row between" style="padding:14px 16px 8px"><b style="font:700 17px 'Space Grotesk'">Notifications</b><button type="button" class="btn sm ghost" id="notif-x" aria-label="Close">✕</button></div>
+    <div id="notif-body"></div>
+  </div>
   <div id="boot" class="login" aria-live="polite"><img class="lg-bow" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3CradialGradient id='lgsun' cx='50%25' cy='45%25' r='55%25'%3E%3Cstop offset='0' stop-color='%23FDE68A'/%3E%3Cstop offset='.55' stop-color='%23FBBF24'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CclipPath id='lgclip'%3E%3Ccircle cx='60' cy='60' r='56'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle cx='60' cy='60' r='56' fill='url%28%23lgsun%29'/%3E%3Cg clip-path='url%28%23lgclip%29'%3E%3Cpath d='M0 104c20-8 40-6 60-2s42 2 60-4v22H0z' fill='%23B45309' opacity='.35'/%3E%3Cpath d='M32 12c-10 6-4 14-3 22 2 12 2 40 0 52-1 8-7 16 3 22' fill='none' stroke='%237C2D12' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 12c-10 6-4 14-3 22 2 12 2 40 0 52-1 8-7 16 3 22' fill='none' stroke='%23FCD34D' stroke-width='1.6' stroke-linecap='round' opacity='.9'/%3E%3Cpath d='M32 12L81 48L32 108' fill='none' stroke='%231E1B4B' stroke-width='.9'/%3E%3Cpath d='M15 48H86' stroke='%231E1B4B' stroke-width='1.7'/%3E%3Cpath d='M9 48l8-4v8z' fill='%231E1B4B'/%3E%3Cpath d='M82 45l5-3m-5 6l5 3' stroke='%231E1B4B' stroke-width='1.4'/%3E%3Cg fill='%231E1B4B'%3E%3Ccircle cx='96.5' cy='32.5' r='3.6'/%3E%3Cpath d='M95 38c0-5-3-8-8-8c-3 0-5.5 2-6 5l-1.6 4.6l2 .6l-.3 2.2l1.6.6l-.2 2c1 1.4 3 1.6 5 1.2l.5 3.3l7-1.5c-1-2.8-.6-6.5 0-10z'/%3E%3Cpath d='M81 53c5-3.5 15-4 21-1.5c2 4 .6 12-2.6 20c-1.4 4-1.6 8-1 12l4 36H82l1.6-36c.5-5-.5-10-2-14c-1.5-5-2-11-.6-16.5z'/%3E%3Cpath d='M84 50.5L32.5 46v5.2L84 57z'/%3E%3Crect x='27.5' y='44.5' width='7' height='8.5' rx='3.2'/%3E%3Cpath d='M80.6 45.2l23-4.6c3.4-.6 5.6 2 4.4 5l-6 9.6l-4.6-2.6l4.4-6.6l-20.4 4.2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" width="110" height="110" alt=""><p class="lg-sub" style="margin-top:18px">Opening Arjuna…</p></div>
   <div id="login" class="login" hidden role="dialog" aria-modal="true" aria-labelledby="lg-title">
     <div class="lg-card">
@@ -174,7 +209,7 @@ body.locked{overflow:hidden}
   </div>
   <div class="app">
     <nav class="nav" aria-label="Main">
-      <div class="brand"><div class="logo arch"><img class="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3CradialGradient id='lgsun' cx='50%25' cy='45%25' r='55%25'%3E%3Cstop offset='0' stop-color='%23FDE68A'/%3E%3Cstop offset='.55' stop-color='%23FBBF24'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CclipPath id='lgclip'%3E%3Ccircle cx='60' cy='60' r='56'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle cx='60' cy='60' r='56' fill='url%28%23lgsun%29'/%3E%3Cg clip-path='url%28%23lgclip%29'%3E%3Cpath d='M0 104c20-8 40-6 60-2s42 2 60-4v22H0z' fill='%23B45309' opacity='.35'/%3E%3Cpath d='M32 12c-10 6-4 14-3 22 2 12 2 40 0 52-1 8-7 16 3 22' fill='none' stroke='%237C2D12' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 12c-10 6-4 14-3 22 2 12 2 40 0 52-1 8-7 16 3 22' fill='none' stroke='%23FCD34D' stroke-width='1.6' stroke-linecap='round' opacity='.9'/%3E%3Cpath d='M32 12L81 48L32 108' fill='none' stroke='%231E1B4B' stroke-width='.9'/%3E%3Cpath d='M15 48H86' stroke='%231E1B4B' stroke-width='1.7'/%3E%3Cpath d='M9 48l8-4v8z' fill='%231E1B4B'/%3E%3Cpath d='M82 45l5-3m-5 6l5 3' stroke='%231E1B4B' stroke-width='1.4'/%3E%3Cg fill='%231E1B4B'%3E%3Ccircle cx='96.5' cy='32.5' r='3.6'/%3E%3Cpath d='M95 38c0-5-3-8-8-8c-3 0-5.5 2-6 5l-1.6 4.6l2 .6l-.3 2.2l1.6.6l-.2 2c1 1.4 3 1.6 5 1.2l.5 3.3l7-1.5c-1-2.8-.6-6.5 0-10z'/%3E%3Cpath d='M81 53c5-3.5 15-4 21-1.5c2 4 .6 12-2.6 20c-1.4 4-1.6 8-1 12l4 36H82l1.6-36c.5-5-.5-10-2-14c-1.5-5-2-11-.6-16.5z'/%3E%3Cpath d='M84 50.5L32.5 46v5.2L84 57z'/%3E%3Crect x='27.5' y='44.5' width='7' height='8.5' rx='3.2'/%3E%3Cpath d='M80.6 45.2l23-4.6c3.4-.6 5.6 2 4.4 5l-6 9.6l-4.6-2.6l4.4-6.6l-20.4 4.2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" width="40" height="40" alt=""></div><span>Arjuna</span></div>
+      <div class="brand"><div class="logo arch"><img class="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3CradialGradient id='lgsun' cx='50%25' cy='45%25' r='55%25'%3E%3Cstop offset='0' stop-color='%23FDE68A'/%3E%3Cstop offset='.55' stop-color='%23FBBF24'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CclipPath id='lgclip'%3E%3Ccircle cx='60' cy='60' r='56'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle cx='60' cy='60' r='56' fill='url%28%23lgsun%29'/%3E%3Cg clip-path='url%28%23lgclip%29'%3E%3Cpath d='M0 104c20-8 40-6 60-2s42 2 60-4v22H0z' fill='%23B45309' opacity='.35'/%3E%3Cpath d='M32 12c-10 6-4 14-3 22 2 12 2 40 0 52-1 8-7 16 3 22' fill='none' stroke='%237C2D12' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 12c-10 6-4 14-3 22 2 12 2 40 0 52-1 8-7 16 3 22' fill='none' stroke='%23FCD34D' stroke-width='1.6' stroke-linecap='round' opacity='.9'/%3E%3Cpath d='M32 12L81 48L32 108' fill='none' stroke='%231E1B4B' stroke-width='.9'/%3E%3Cpath d='M15 48H86' stroke='%231E1B4B' stroke-width='1.7'/%3E%3Cpath d='M9 48l8-4v8z' fill='%231E1B4B'/%3E%3Cpath d='M82 45l5-3m-5 6l5 3' stroke='%231E1B4B' stroke-width='1.4'/%3E%3Cg fill='%231E1B4B'%3E%3Ccircle cx='96.5' cy='32.5' r='3.6'/%3E%3Cpath d='M95 38c0-5-3-8-8-8c-3 0-5.5 2-6 5l-1.6 4.6l2 .6l-.3 2.2l1.6.6l-.2 2c1 1.4 3 1.6 5 1.2l.5 3.3l7-1.5c-1-2.8-.6-6.5 0-10z'/%3E%3Cpath d='M81 53c5-3.5 15-4 21-1.5c2 4 .6 12-2.6 20c-1.4 4-1.6 8-1 12l4 36H82l1.6-36c.5-5-.5-10-2-14c-1.5-5-2-11-.6-16.5z'/%3E%3Cpath d='M84 50.5L32.5 46v5.2L84 57z'/%3E%3Crect x='27.5' y='44.5' width='7' height='8.5' rx='3.2'/%3E%3Cpath d='M80.6 45.2l23-4.6c3.4-.6 5.6 2 4.4 5l-6 9.6l-4.6-2.6l4.4-6.6l-20.4 4.2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" width="40" height="40" alt=""></div><span>Arjuna</span><button type="button" class="bell" data-bell aria-label="Notifications" aria-haspopup="dialog"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="bell-n" hidden></span></button></div>
       <a href="#/" data-nav="dash"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
       <a href="#/jobs" data-nav="jobs"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs <span class="pill" id="new-pill" hidden></span></a>
       <a href="#/post" data-nav="post"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Add a post</a>
@@ -186,7 +221,7 @@ body.locked{overflow:hidden}
     </nav>
     <div id="refresh-bar" class="refresh-bar" role="status" hidden><div class="spin sm"></div><span id="refresh-text"></span></div>
     <header class="mbar"><div class="logo arch"><img class="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3CradialGradient id='lgsun' cx='50%25' cy='45%25' r='55%25'%3E%3Cstop offset='0' stop-color='%23FDE68A'/%3E%3Cstop offset='.55' stop-color='%23FBBF24'/%3E%3Cstop offset='1' stop-color='%23F59E0B' stop-opacity='0'/%3E%3C/radialGradient%3E%3CclipPath id='lgclip'%3E%3Ccircle cx='60' cy='60' r='56'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle cx='60' cy='60' r='56' fill='url%28%23lgsun%29'/%3E%3Cg clip-path='url%28%23lgclip%29'%3E%3Cpath d='M0 104c20-8 40-6 60-2s42 2 60-4v22H0z' fill='%23B45309' opacity='.35'/%3E%3Cpath d='M32 12c-10 6-4 14-3 22 2 12 2 40 0 52-1 8-7 16 3 22' fill='none' stroke='%237C2D12' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 12c-10 6-4 14-3 22 2 12 2 40 0 52-1 8-7 16 3 22' fill='none' stroke='%23FCD34D' stroke-width='1.6' stroke-linecap='round' opacity='.9'/%3E%3Cpath d='M32 12L81 48L32 108' fill='none' stroke='%231E1B4B' stroke-width='.9'/%3E%3Cpath d='M15 48H86' stroke='%231E1B4B' stroke-width='1.7'/%3E%3Cpath d='M9 48l8-4v8z' fill='%231E1B4B'/%3E%3Cpath d='M82 45l5-3m-5 6l5 3' stroke='%231E1B4B' stroke-width='1.4'/%3E%3Cg fill='%231E1B4B'%3E%3Ccircle cx='96.5' cy='32.5' r='3.6'/%3E%3Cpath d='M95 38c0-5-3-8-8-8c-3 0-5.5 2-6 5l-1.6 4.6l2 .6l-.3 2.2l1.6.6l-.2 2c1 1.4 3 1.6 5 1.2l.5 3.3l7-1.5c-1-2.8-.6-6.5 0-10z'/%3E%3Cpath d='M81 53c5-3.5 15-4 21-1.5c2 4 .6 12-2.6 20c-1.4 4-1.6 8-1 12l4 36H82l1.6-36c.5-5-.5-10-2-14c-1.5-5-2-11-.6-16.5z'/%3E%3Cpath d='M84 50.5L32.5 46v5.2L84 57z'/%3E%3Crect x='27.5' y='44.5' width='7' height='8.5' rx='3.2'/%3E%3Cpath d='M80.6 45.2l23-4.6c3.4-.6 5.6 2 4.4 5l-6 9.6l-4.6-2.6l4.4-6.6l-20.4 4.2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" width="40" height="40" alt=""></div>Arjuna<span style="margin-left:auto;display:flex;gap:4px">
-      <a href="#/resumes" aria-label="Resumes" class="micon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg></a>
+      <button type="button" class="bell micon" data-bell aria-label="Notifications" aria-haspopup="dialog"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="bell-n" hidden></span></button><a href="#/resumes" aria-label="Resumes" class="micon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg></a>
       <a href="#/settings" aria-label="Settings" class="micon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a></span></header>
     <main id="view"><div class="empty"><div class="spin"></div>Loading your jobs…</div></main>
   </div>
@@ -335,6 +370,7 @@ function ring(score, size) {
 }
 function place(j) {
   var parts = [j.city, j.state].filter(Boolean); if (j.country) parts.push(COUNTRY[j.country] || j.country.toUpperCase());
+  parts = parts.filter(function (x, i) { return parts.map(function (y) { return String(y).toLowerCase(); }).indexOf(String(x).toLowerCase()) === i; });
   if (j.work_type === 'remote') return 'Remote · ' + (parts.join(', ') || 'Anywhere');
   return parts.join(', ') || 'Location not given';
 }
@@ -364,12 +400,64 @@ function load(data) {
   var prim = D.resumes.filter(function (r) { return r.is_primary; })[0];
   $('#primary-name').textContent = prim ? prim.name : 'none yet';
   $('#skill-count').textContent = (D.profile.skills || []).length + ' skills';
-  var n = D.jobs.filter(function (j) { return isNew(j) && !j.hidden; }).length;
+  var n = D.jobs.filter(function (j) { return isNew(j) && !j.hidden && !j.later; }).length;
   $('#new-pill').hidden = !n; $('#new-pill').textContent = n + ' new';
   MAIL = {}; (D.emails || []).forEach(function (e) { if (e.job_id) (MAIL[+e.job_id] = MAIL[+e.job_id] || []).push(e); });
   var r = (D.emails || []).filter(function (e) { return e.review; }).length;
   $('#review-pill').hidden = !r; $('#review-pill').textContent = r;
+  drawBell();
 }
+
+/* ---------------------------------------------------------------- notifications (bell) */
+function isUnread(e) { return e.unread === true || e.unread === 'TRUE'; }
+function seenAt() { try { return localStorage.getItem('arjuna_seen') || ''; } catch (e) { return ''; } }
+function bellItems() {
+  var acts = D.activity || [], seen = seenAt();
+  var news = acts.filter(function (a) { return a.kind !== 'you'; });
+  var follow = (D.apps || []).filter(function (a) { return a.status === 'applied' && Date.now() - lastActivity(a) > 7 * 864e5; });
+  var unread = (D.emails || []).filter(function (e) { return e.direction === 'in' && isUnread(e) && !e.dismissed; });
+  var review = (D.emails || []).filter(function (e) { return e.review; }).length;
+  return { news: news, you: acts.filter(function (a) { return a.kind === 'you'; }), follow: follow, unread: unread, review: review,
+    count: news.filter(function (a) { return a.at > seen; }).length };
+}
+function drawBell() {
+  var b = bellItems();
+  $$('.bell-n').forEach(function (n) { n.hidden = !b.count; n.textContent = b.count > 99 ? '99+' : b.count; });
+  $$('[data-bell]').forEach(function (x) { x.setAttribute('aria-label', 'Notifications' + (b.count ? ', ' + b.count + ' new' : '')); });
+  if (!$('#notif').hidden) drawPanel();
+}
+var NICON = { jobs: ['💼', '#EEF2FF'], mail: ['✉️', '#ECFDF5'], later: ['⏳', '#FEF3C7'], you: ['✔️', '#F1F5F9'], follow: ['⏰', '#FFFBEB'], unread: ['🔵', '#EFF6FF'], review: ['📥', '#FFF7ED'] };
+function nItem(kind, text, when, href, unseen) {
+  var ic = NICON[kind] || NICON.you;
+  return '<a class="nitem' + (unseen ? ' unseen' : '') + '" href="' + (href || '#/') + '"><span class="ic" style="background:' + ic[1] + '" aria-hidden="true">' + ic[0] + '</span><span>' + esc(text) +
+    (when ? '<span class="when">' + ago(when) + '</span>' : '') + '</span></a>';
+}
+function drawPanel() {
+  var b = bellItems(), seen = drawPanel.seen || '';
+  var need = [];
+  if (b.review) need.push(nItem('review', b.review + ' email' + (b.review > 1 ? 's' : '') + ' waiting in your Inbox', '', '#/inbox'));
+  if (b.unread.length) need.push(nItem('unread', b.unread.length + ' unread job email' + (b.unread.length > 1 ? 's' : '') + ' in Gmail: ' + b.unread.slice(0, 3).map(function (e) { return e.company || fromName(e.from); }).join(', '), '', '#/tracker'));
+  b.follow.slice(0, 5).forEach(function (a) { need.push(nItem('follow', 'Follow up with ' + a.company + ': no reply in ' + Math.round((Date.now() - lastActivity(a)) / 864e5) + ' days', '', '#/job/' + a.job_id)); });
+  var href = function (a) { return a.job_id && JOBS[+a.job_id] ? '#/job/' + a.job_id : a.kind === 'mail' ? '#/inbox' : a.kind === 'jobs' ? '#/jobs' : '#/'; };
+  $('#notif-body').innerHTML =
+    (need.length ? '<div class="ngroup"><h3>Needs you</h3>' + need.join('') + '</div>' : '') +
+    '<div class="ngroup"><h3>What\'s new</h3>' + (b.news.length ? b.news.slice(0, 25).map(function (a) { return nItem(a.kind, a.text, a.at, href(a), a.at > seen); }).join('') : '<div class="small soft">Nothing yet. New jobs and company emails show up here.</div>') + '</div>' +
+    '<div class="ngroup"><h3>What you did</h3>' + (b.you.length ? b.you.slice(0, 20).map(function (a) { return nItem('you', a.text, a.at, href(a)); }).join('') : '<div class="small soft">Your applications and moves show up here.</div>') + '</div>';
+}
+function openBell() {
+  var p = $('#notif');
+  if (!p.hidden) { p.hidden = true; return; }
+  drawPanel.seen = seenAt(); drawPanel(); p.hidden = false;
+  try { localStorage.setItem('arjuna_seen', new Date().toISOString()); } catch (e) {}
+  $$('.bell-n').forEach(function (n) { n.hidden = true; });
+  $('#notif-x').focus();
+}
+document.addEventListener('click', function (e) {
+  if (e.target.closest('[data-bell]')) { openBell(); return; }
+  var p = $('#notif'); if (!p || p.hidden) return;
+  if (e.target.closest('#notif-x') || (!e.target.closest('#notif')) || e.target.closest('.nitem')) p.hidden = true;
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#notif') && !$('#notif').hidden) $('#notif').hidden = true; });
 function go(route) { google.script.history.push(null, null, route); render(route); }
 function render(route) {
   ROUTE = route || '/';
@@ -385,32 +473,49 @@ document.addEventListener('click', function (e) {
 });
 
 /* ---------------------------------------------------------------- shared pieces */
-function jobCard(j) {
+function jobCard(j, n) {
   var a = APPS[j.id], have = (j.matched_skills || []).slice(0, 4), miss = (j.missing_skills || []).slice(0, 2);
-  return '<article class="job' + (j.hidden ? ' hidden' : '') + '" id="job-' + j.id + '">' + avatar(j.company) +
+  return '<article class="job' + (j.hidden ? ' hidden' : '') + '" id="job-' + j.id + '">' + (n ? '<span class="sno" aria-label="Number ' + n + '">' + n + '</span>' : '') + avatar(j.company) +
     '<div style="flex:1;min-width:0"><div class="row" style="gap:8px"><a class="jt" href="#/job/' + j.id + '">' + esc(j.title) + '</a>' +
     (isNew(j) ? '<span class="badge b-new">new</span>' : '') + (a ? '<span class="badge b-' + a.status + '">' + a.status + '</span>' : '') + '</div>' +
     '<div class="small muted" style="margin-top:3px">' + esc(j.company) + ' · ' + esc(place(j)) + ' · ' + wtBadge(j.work_type) +
     (salary(j) ? ' <span class="salary">' + esc(salary(j)) + '</span>' : '') + ' · <span class="soft">' + ago(j.posted_at || j.first_seen_at) + '</span></div>' +
     '<div class="row" style="gap:5px;margin-top:8px">' + have.map(function (s) { return '<span class="tag have">' + esc(s) + '</span>'; }).join('') +
-    miss.map(function (s) { return '<span class="tag">+ ' + esc(s) + '</span>'; }).join('') + '</div></div>' + ring(+j.match_score) +
+    miss.map(function (s) { return '<span class="tag">+ ' + esc(s) + '</span>'; }).join('') + '</div>' +
+    (j.later ? '<div class="tiny" style="margin-top:6px;color:#92400E">⏳ ' + esc(j.later_why) + '</div>' : '') + '</div>' + ring(+j.match_score) +
     '<div class="side"><a class="btn sm" href="' + esc(j.url) + '" target="_blank" rel="noopener" data-apply="' + j.id + '">Apply ↗</a>' +
-    '<a class="btn sm ghost" href="#/job/' + j.id + '">Details</a></div></article>';
+    '<a class="btn sm ghost" href="#/job/' + j.id + '">Details</a>' +
+    (a && a.status !== 'saved' ? '' : '<button type="button" class="btn sm ghost later-btn" data-shelf="' + j.id + '" data-to="' + (j.later ? 'main' : 'later') + '">' + (j.later ? '↩ Main list' : '⏳ Later') + '</button>') +
+    '</div></article>';
 }
+/** "Later" / "Main list" buttons on job cards: move without reloading the page. */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-shelf]'); if (!b) return;
+  var id = +b.dataset.shelf, to = b.dataset.to, card = b.closest('.job');
+  b.disabled = true;
+  call('apiShelf', id, to).then(function (j) {
+    Object.assign(JOBS[id], { later: j.later, later_why: j.later_why });
+    logLocal('you', (to === 'later' ? 'Moved to Think to apply: ' : 'Moved back to the main list: ') + JOBS[id].title + ' · ' + JOBS[id].company, id);
+    if (card) { card.style.transition = 'opacity .25s'; card.style.opacity = '0'; }
+    setTimeout(function () { if (ROUTE === '/jobs') drawResults(); else render(ROUTE); }, 260);
+    toast(to === 'later' ? 'Moved to Think to apply' : 'Back on your main list');
+  }, function () { b.disabled = false; });
+});
+function logLocal(kind, text, jobId) { (D.activity = D.activity || []).unshift({ at: new Date().toISOString(), kind: kind, text: text, job_id: jobId }); drawBell(); }
 
 /* ---------------------------------------------------------------- dashboard */
 function dayKey(iso) { var d = new Date(iso); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
 function viewDash(v) {
-  var apps = D.apps, today = dayKey(new Date().toISOString()), goal = +(D.profile.daily_goal || 5);
+  var apps = D.apps, today = dayKey(new Date().toISOString()), goal = +(D.profile.daily_goal || 25);
   var appliedToday = apps.filter(function (a) { return a.applied_at && dayKey(a.applied_at) === today; }).length;
   var days = {}; apps.forEach(function (a) { if (a.applied_at) days[dayKey(a.applied_at)] = 1; });
   var streak = 0, d = new Date(); if (!days[dayKey(d.toISOString())]) d.setDate(d.getDate() - 1);
   while (days[dayKey(d.toISOString())]) { streak++; d.setDate(d.getDate() - 1); }
   var count = function (s) { return apps.filter(function (a) { return a.status === s; }).length; };
   var applied = apps.filter(function (a) { return a.status !== 'saved'; }).length, inter = count('interview') + count('offer'), offers = count('offer');
-  var open = D.jobs.filter(function (j) { return !j.hidden && !(APPS[j.id] && APPS[j.id].status !== 'saved'); });
+  var open = D.jobs.filter(function (j) { return !j.hidden && !j.later && !(APPS[j.id] && APPS[j.id].status !== 'saved'); });
   var top = open.slice().sort(function (a, b) { return b.match_score - a.match_score; }).slice(0, 6);
-  var fresh = D.jobs.filter(function (j) { return isNew(j) && !j.hidden; });
+  var fresh = D.jobs.filter(function (j) { return isNew(j) && !j.hidden && !j.later; });
   var follow = apps.filter(function (a) { return a.status === 'applied' && Date.now() - lastActivity(a) > 7 * 864e5; })
     .sort(function (a, b) { return lastActivity(a) - lastActivity(b); });
   var gaps = {}; open.filter(function (j) { return j.match_score >= 55; }).forEach(function (j) { (j.missing_skills || []).forEach(function (s) { gaps[s] = (gaps[s] || 0) + 1; }); });
@@ -438,7 +543,7 @@ function viewDash(v) {
     '</div>' +
     '<div class="row" style="align-items:flex-start;gap:24px;margin-top:26px">' +
       '<section style="flex:999 1 520px;min-width:0"><div class="row between"><h2 style="margin:0;font-size:20px">Top matches for you</h2><a href="#/jobs" class="small" style="font-weight:600">See all jobs →</a></div>' +
-      '<div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">' + (top.length ? top.map(jobCard).join('') : '<div class="card empty">No jobs yet. Click <b>Refresh now</b> to collect jobs from ' + D.companyCount + ' company career pages (takes 1–3 minutes).</div>') + '</div></section>' +
+      '<div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">' + (top.length ? top.map(function (j, i) { return jobCard(j, i + 1); }).join('') : '<div class="card empty">No jobs yet. Click <b>Refresh now</b> to collect jobs from ' + D.companyCount + ' company career pages (takes 1–3 minutes).</div>') + '</div></section>' +
       '<aside style="flex:1 1 280px;display:flex;flex-direction:column;gap:16px">' +
         '<div class="card"><h2 style="margin:0 0 6px;font-size:17px">Skills to learn next</h2><div class="small soft" style="margin-bottom:10px">Most asked in good matches that you don\'t list yet</div>' +
           (gapList.length ? gapList.map(function (s) { return '<div class="row between small" style="padding:4px 0"><span>' + esc(s) + '</span><b>' + gaps[s] + ' jobs</b></div>'; }).join('') : '<div class="small soft">Not enough data yet.</div>') + '</div>' +
@@ -479,12 +584,14 @@ function pollRefresh(delay) {
 }
 
 /* ---------------------------------------------------------------- jobs list */
-function defaultFilters() { return { q: '', country: '', state: '', city: '', wt: [], role: [], min: 0, posted: '', sort: 'match', hidden: false, applied: false, page: 1 }; }
+var PAGE_SIZE = 25;
+function defaultFilters() { return { q: '', country: '', state: '', city: '', wt: [], role: [], min: 40, posted: '', sort: 'match', hidden: false, applied: false, page: 1, tab: 'main' }; }
 function filtered() {
   var cutoff = F.posted ? Date.now() - (+F.posted) * 864e5 : 0, q = F.q.toLowerCase();
   var list = D.jobs.filter(function (j) {
     var a = APPS[j.id];
     if (!F.hidden && j.hidden) return false;
+    if (!!j.later !== (F.tab === 'later')) return false;
     if (!F.applied && a && a.status !== 'saved') return false;
     if (F.country && (j.country || '_') !== F.country) return false;
     if (F.state && j.state !== F.state) return false;
@@ -512,8 +619,12 @@ function viewJobs(v) {
   var inC = vis.filter(function (j) { return !F.country || (j.country || '_') === F.country; });
   var inS = inC.filter(function (j) { return !F.state || j.state === F.state; });
   var chip = function (k, val, label) { return '<button type="button" class="chip' + (F[k].indexOf(val) >= 0 ? ' on' : '') + '" data-k="' + k + '" data-v="' + val + '">' + label + '</button>'; };
-  v.innerHTML = '<div class="row between"><h1 style="margin:0;font-size:28px">Jobs</h1><div class="row" style="gap:8px"><button class="btn ghost f-toggle" id="f-tog">Filters</button><button class="btn ghost" id="refresh">Refresh now</button></div></div>' +
-    '<div class="row" style="align-items:flex-start;gap:22px;margin-top:18px">' +
+  var nLater = D.jobs.filter(function (j) { return j.later && !j.hidden && !(APPS[j.id] && APPS[j.id].status !== 'saved'); }).length;
+  v.innerHTML = '<div class="jobs-head"><div class="row between"><h1 style="margin:0;font-size:28px">Jobs</h1><div class="row" style="gap:8px"><button class="btn ghost f-toggle" id="f-tog">Filters</button><button class="btn ghost" id="refresh">Refresh now</button></div></div>' +
+    '<div class="tabs" role="tablist"><button role="tab" class="tab' + (F.tab === 'main' ? ' on' : '') + '" data-tab="main" aria-selected="' + (F.tab === 'main') + '">Main list</button>' +
+      '<button role="tab" class="tab' + (F.tab === 'later' ? ' on' : '') + '" data-tab="later" aria-selected="' + (F.tab === 'later') + '">⏳ Think to apply <span class="tcount">' + nLater + '</span></button>' +
+      '<span class="small muted" id="res-count" style="margin-left:auto"></span></div></div>' +
+    '<div class="row" style="align-items:flex-start;gap:22px;margin-top:14px">' +
     '<aside class="filters' + (F.open ? ' open' : '') + '"><div class="card">' +
       '<label class="f">Search<input class="input" id="f-q" type="search" placeholder="title, company, skill…" value="' + esc(F.q) + '"></label>' +
       '<label class="f">Country<select class="input" id="f-country">' + opts(vis.map(function (j) { return j.country || '_'; }), F.country, 'All countries') + '</select></label>' +
@@ -542,14 +653,24 @@ function viewJobs(v) {
   $$('.chip[data-k]').forEach(function (b) { b.onclick = function () { var arr = F[b.dataset.k], i = arr.indexOf(b.dataset.v); if (i >= 0) arr.splice(i, 1); else arr.push(b.dataset.v); b.classList.toggle('on'); upd(); }; });
   $('#refresh').onclick = doRefresh;
   $('#f-tog').onclick = function () { F.open = !F.open; $('.filters').classList.toggle('open', F.open); };
+  $$('[data-tab]').forEach(function (b) { b.onclick = function () { F.tab = b.dataset.tab; F.page = 1; viewJobs(v); }; });
   drawResults();
 }
 function drawResults() {
-  var list = filtered(), shown = list.slice(0, F.page * 30), el = $('#results');
-  el.innerHTML = '<div class="small muted">' + list.length + ' job' + (list.length === 1 ? '' : 's') + ' match these filters</div>' +
-    (shown.length ? shown.map(jobCard).join('') : '<div class="card empty">No jobs match these filters. Try widening them.</div>') +
-    (list.length > shown.length ? '<button class="btn ghost" id="more">Show more (' + (list.length - shown.length) + ' left)</button>' : '');
-  if ($('#more')) $('#more').onclick = function () { F.page++; drawResults(); };
+  var list = filtered(), pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE)), el = $('#results');
+  F.page = Math.min(Math.max(1, F.page), pages);
+  var start = (F.page - 1) * PAGE_SIZE, shown = list.slice(start, start + PAGE_SIZE);
+  var rc = $('#res-count'); if (rc) rc.textContent = list.length ? 'Showing ' + (start + 1) + '–' + (start + shown.length) + ' of ' + list.length : '0 jobs';
+  var pager = '';
+  if (pages > 1) {
+    var nums = []; for (var i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - F.page) <= 2) nums.push(i); else if (nums[nums.length - 1] !== '…') nums.push('…');
+    pager = '<nav class="pager" aria-label="Pages"><button class="pg" data-pg="' + (F.page - 1) + '"' + (F.page === 1 ? ' disabled' : '') + ' aria-label="Previous page">‹</button>' +
+      nums.map(function (x) { return x === '…' ? '<span class="pg-gap">…</span>' : '<button class="pg' + (x === F.page ? ' on' : '') + '" data-pg="' + x + '"' + (x === F.page ? ' aria-current="page"' : '') + '>' + x + '</button>'; }).join('') +
+      '<button class="pg" data-pg="' + (F.page + 1) + '"' + (F.page === pages ? ' disabled' : '') + ' aria-label="Next page">›</button></nav>';
+  }
+  var empty = F.tab === 'later' ? 'Nothing here. Jobs you move with ⏳ Later, and jobs asking for much more experience than you have, wait here.' : 'No jobs match these filters. Try widening them, or lower the minimum match.';
+  el.innerHTML = (shown.length ? shown.map(function (j, i) { return jobCard(j, start + i + 1); }).join('') : '<div class="card empty">' + empty + '</div>') + pager;
+  $$('[data-pg]', el).forEach(function (b) { b.onclick = function () { F.page = +b.dataset.pg; drawResults(); var h = $('.jobs-head'); window.scrollTo({ top: h ? h.offsetTop - 4 : 0, behavior: 'smooth' }); }; });
 }
 
 /* ---------------------------------------------------------------- job detail */
@@ -589,7 +710,8 @@ function viewJob(id) {
       '<span class="badge" style="background:#EEF2FF;color:#4338CA;text-transform:none">' + esc(j.role_category) + '</span></div></div>' +
       (j.ats === 'email' ? '' : ring(+j.match_score, 78)) +
       '<div class="row">' + (j.ats === 'post' && /^mailto:/.test(j.url) ? '<a class="btn" href="' + esc(composeUrl(j)) + '" target="_blank" rel="noopener" data-apply="' + j.id + '">Email your resume ↗</a>' : j.ats === 'email' ? '<a class="btn" href="' + esc(j.url) + '" target="_blank" rel="noopener">Open the email ↗</a>' : '<a class="btn" href="' + esc(j.url) + '" target="_blank" rel="noopener" data-apply="' + j.id + '">Apply on company site ↗</a>') +
-      '<button class="btn ghost" id="hide">' + (j.hidden ? 'Unhide' : 'Hide') + '</button></div></div>' +
+      '<button type="button" class="btn ghost later-btn" data-shelf="' + j.id + '" data-to="' + (j.later ? 'main' : 'later') + '">' + (j.later ? '↩ Main list' : '⏳ Think later') + '</button>' +
+      '<button class="btn ghost" id="hide">' + (j.hidden ? 'Unhide' : 'Hide') + '</button></div>' + (j.later ? '<div class="small" style="color:#92400E;margin-top:6px">⏳ In Think to apply · ' + esc(j.later_why) + '</div>' : '') + '</div>' +
     '<div class="tabs" role="tablist">' + [['overview', 'Overview'], ['tailor', 'Tailor my resume'], ['prep', 'Prepare for interview']].map(function (t) { return '<button role="tab" data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
     '<div id="tabbody"></div>';
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { viewJob.tab = b.dataset.tab; viewJob(id); }; });
@@ -703,7 +825,9 @@ function viewSettings(v) {
       '<label class="f">Countries (codes, e.g. in, us)<input class="input" id="p-countries" value="' + L(p.countries) + '"></label>' +
       '<label class="f">States<input class="input" id="p-states" value="' + L(p.states) + '"></label>' +
       '<label class="f">Cities<input class="input" id="p-cities" value="' + L(p.cities) + '"></label>' +
-      '<label class="f">Daily application goal<input class="input" id="p-goal" type="number" min="1" max="30" value="' + esc(p.daily_goal || 5) + '"></label></div>' +
+      '<label class="f">Daily application goal<input class="input" id="p-goal" type="number" min="1" max="100" value="' + esc(p.daily_goal || 25) + '"></label>' +
+      '<label class="f">Think to apply: move jobs asking for more than my experience + <input class="input" id="p-stretch" type="number" min="0" max="10" step="0.5" value="' + esc(p.stretch_years === undefined ? 2 : p.stretch_years) + '" style="width:80px;display:inline-block"> years</label></div>' +
+      '<label class="small" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px"><input type="checkbox" id="p-email"' + (p.daily_email === false ? '' : ' checked') + '> Email me a summary of my day at 9 pm <button type="button" class="btn sm ghost" id="p-email-now" style="margin-left:8px">Send today\'s now</button></label>' +
       '<div class="row small" style="margin-bottom:14px">' + ['remote', 'hybrid', 'onsite'].map(function (w) { return '<label style="display:flex;gap:6px"><input type="checkbox" class="p-wt" value="' + w + '"' + ((p.work_types || []).indexOf(w) >= 0 ? ' checked' : '') + '> ' + w + '</label>'; }).join('') +
       '<label style="display:flex;gap:6px"><input type="checkbox" id="p-anywhere"' + (p.remote_anywhere_ok !== false ? ' checked' : '') + '> Remote jobs from any country are OK</label></div>' +
       '<button class="btn" id="p-save">Save profile and re-score jobs</button></div>' +
@@ -726,7 +850,7 @@ function viewSettings(v) {
   var list = function (s) { return s.split(/[,\n]/).map(function (x) { return x.trim(); }).filter(Boolean); };
   $('#p-save').onclick = function () {
     var np = Object.assign({}, p, { target_titles: list($('#p-titles').value), skills: list($('#p-skills').value), years_experience: $('#p-years').value === '' ? '' : +$('#p-years').value,
-      countries: list($('#p-countries').value.toLowerCase()), states: list($('#p-states').value), cities: list($('#p-cities').value), daily_goal: +$('#p-goal').value || 5,
+      countries: list($('#p-countries').value.toLowerCase()), states: list($('#p-states').value), cities: list($('#p-cities').value), daily_goal: +$('#p-goal').value || 25, stretch_years: $('#p-stretch').value === '' ? 2 : +$('#p-stretch').value, daily_email: $('#p-email').checked,
       work_types: $$('.p-wt').filter(function (c) { return c.checked; }).map(function (c) { return c.value; }), remote_anywhere_ok: $('#p-anywhere').checked });
     busy(true, 'Saving and re-scoring every job…'); call('apiSaveProfile', np).then(function (d) { busy(false); load(d); toast('Profile saved; jobs re-scored'); }, function () { busy(false); });
   };
@@ -744,6 +868,7 @@ function viewSettings(v) {
     call('apiAddCompany', $('#c-url').value).then(function (r) { busy(false); if (!r.ok) { toast(r.error); return; } toast('Added ' + r.token + ' (' + r.count + ' open jobs). They arrive at the next refresh.'); $('#c-url').value = ''; drawCompanies(); }, function () { busy(false); });
   };
   drawCompanies();
+  $('#p-email-now').onclick = function () { var b = this; b.disabled = true; call('apiSendSummary').then(function () { b.disabled = false; toast('Summary sent to your Gmail'); }, function () { b.disabled = false; }); };
   resetForm($('#pw-reset'), false, function () { D.appPasswordSet = true; });
   if ($('#signout-all')) $('#signout-all').onclick = function () { call('apiSignOutAll', TOKEN).then(function (n) { toast('Signed out ' + n + ' device' + (n === 1 ? '' : 's') + '. Log in again here.'); setKey(''); setToken(''); showLogin(); }); };
   $('#signout-me').onclick = function () { if (TOKEN) call('apiLock', TOKEN); setKey(''); setToken(''); showLogin(); };
@@ -983,13 +1108,14 @@ function lastActivity(a) {
 }
 function lastMailLine(jobId) {
   var m = MAIL[jobId]; if (!m || !m.length) return '';
-  var e = m[0];
-  return '<div class="tiny" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + kindBadge(e.kind) + '<span class="soft">' + ago(e.date) + (m.length > 1 ? ' · ' + m.length + ' emails' : '') + '</span></div>';
+  var e = m[0], un = m.filter(isUnread).length;
+  return '<div class="tiny" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + kindBadge(e.kind) + '<span class="soft">' + ago(e.date) + (m.length > 1 ? ' · ' + m.length + ' emails' : '') + '</span>' +
+    (un ? '<span style="color:#1D4ED8;font-weight:600"><span class="udot" aria-hidden="true"></span>' + un + ' unread</span>' : '') + '</div>';
 }
 function mailTimeline(jobId) {
   var m = MAIL[jobId]; if (!m || !m.length) return '';
   return '<div class="card"><h2 style="margin:0 0 10px;font-size:16px">Emails (' + m.length + ')</h2>' + m.slice(0, 8).map(function (e) {
-    return '<div style="border-left:3px solid #C7D2FE;padding:2px 0 10px 12px;margin-left:4px"><div class="row" style="gap:6px">' + kindBadge(e.kind) + '<span class="tiny soft">' + fmtDate(e.date) + '</span></div>' +
+    return '<div style="border-left:3px solid ' + (isUnread(e) ? '#2563EB' : '#C7D2FE') + ';padding:2px 0 10px 12px;margin-left:4px"><div class="row" style="gap:6px">' + kindBadge(e.kind) + '<span class="tiny soft">' + fmtDate(e.date) + '</span>' + (isUnread(e) ? '<span class="tiny" style="color:#1D4ED8;font-weight:600"><span class="udot" aria-hidden="true"></span>unread</span>' : '') + '</div>' +
       '<a class="small" style="font-weight:600;display:block;margin-top:3px" href="https://mail.google.com/mail/#all/' + esc(e.thread_id) + '" target="_blank" rel="noopener">' + esc(e.subject || '(no subject)') + '</a>' +
       '<div class="tiny soft">' + esc(e.direction === 'out' ? 'You' : fromName(e.from)) + (e.action ? ' · moved ' + esc(e.action) : '') + '</div></div>';
   }).join('') + '</div>';
@@ -1061,7 +1187,7 @@ function viewInbox(v) {
     (rev.length ? '<p class="small soft" style="margin-top:-4px">These look like job emails, but Arjuna isn\'t sure which application they belong to. Link one and its status updates; or mark it not job-related.</p>' : '<div class="card empty" style="padding:22px">Nothing to review.</div>') +
     '<div style="display:flex;flex-direction:column;gap:10px">' + rev.map(function (e) {
       return '<div class="card"><div class="row between" style="align-items:flex-start"><div style="min-width:0;flex:1 1 360px"><div class="row" style="gap:6px">' + kindBadge(e.kind) + '<span class="tiny soft">' + fmtDate(e.date) + ' · ' + esc(e.direction === 'out' ? 'you sent' : fromName(e.from)) + '</span></div>' +
-        '<a style="font-weight:700;display:block;margin-top:4px;color:var(--ink)" href="https://mail.google.com/mail/#all/' + esc(e.thread_id) + '" target="_blank" rel="noopener">' + esc(e.subject || '(no subject)') + '</a>' +
+        '<a style="font-weight:700;display:block;margin-top:4px;color:var(--ink)" href="https://mail.google.com/mail/#all/' + esc(e.thread_id) + '" target="_blank" rel="noopener">' + (isUnread(e) ? '<span class="udot" title="Unread in Gmail"></span>' : '') + esc(e.subject || '(no subject)') + '</a>' +
         '<div class="small soft" style="margin-top:3px">' + esc(e.snippet) + '</div></div>' +
         '<div style="flex:1 1 380px;display:flex;flex-direction:column;gap:8px">' +
           '<div class="row" style="flex-wrap:nowrap;gap:8px"><input class="input" placeholder="Company" aria-label="Company" id="tc-' + esc(e.msg_id) + '" value="' + esc(guessCompany(e)) + '">' +
@@ -1073,7 +1199,7 @@ function viewInbox(v) {
     '<h2 style="font-size:18px;margin:26px 0 10px">Linked to your applications (' + linked.length + ')</h2>' +
     (linked.length ? '<div class="card" style="padding:0"><table><thead><tr><th>Date</th><th>Company</th><th>Email</th><th>What it did</th></tr></thead><tbody>' + linked.map(function (e) {
       return '<tr><td class="tiny" style="white-space:nowrap">' + fmtDate(e.date) + '</td><td><a href="#/job/' + e.job_id + '" style="font-weight:600">' + esc(e.company) + '</a></td>' +
-        '<td>' + kindBadge(e.kind) + ' <a class="small" href="https://mail.google.com/mail/#all/' + esc(e.thread_id) + '" target="_blank" rel="noopener">' + esc(e.subject || '(no subject)') + '</a></td>' +
+        '<td>' + kindBadge(e.kind) + ' <a class="small" href="https://mail.google.com/mail/#all/' + esc(e.thread_id) + '" target="_blank" rel="noopener"' + (isUnread(e) ? ' style="font-weight:700"' : '') + '>' + (isUnread(e) ? '<span class="udot" title="Unread in Gmail"></span>' : '') + esc(e.subject || '(no subject)') + '</a></td>' +
         '<td class="small">' + (e.action ? 'Moved ' + esc(e.action) : '<span class="soft">—</span>') + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<div class="card empty" style="padding:22px">No emails linked yet. When you apply and a company writes back, it shows up here.</div>');
   if ($('#glock')) $('#glock').onclick = function () { call('apiLock', TOKEN); setToken(''); D.emails = null; D.mailLocked = true; load(D); viewInbox(v); };
