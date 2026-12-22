@@ -162,6 +162,8 @@ body.locked{overflow:hidden}
 .pg{min-width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font:600 14px Inter,sans-serif;cursor:pointer}
 .pg.on{background:#4F46E5;color:#fff;border-color:#4F46E5}.pg:disabled{opacity:.4;cursor:default}.pg-gap{color:#94A3B8;padding:0 4px}
 .later-btn{color:#92400E}
+.rm-btn{color:#B91C1C}
+#why-count a{color:#4F46E5;font-weight:600}
 /* bell + panel */
 .bell{position:relative;margin-left:auto;background:rgba(255,255,255,.1);border:0;color:#fff;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;cursor:pointer}
 .bell:hover{background:rgba(255,255,255,.2)}
@@ -485,7 +487,7 @@ function jobCard(j, n) {
     (j.later ? '<div class="tiny" style="margin-top:6px;color:#92400E">⏳ ' + esc(j.later_why) + '</div>' : '') + '</div>' + ring(+j.match_score) +
     '<div class="side"><a class="btn sm" href="' + esc(j.url) + '" target="_blank" rel="noopener" data-apply="' + j.id + '">Apply ↗</a>' +
     '<a class="btn sm ghost" href="#/job/' + j.id + '">Details</a>' +
-    (a && a.status !== 'saved' ? '' : '<button type="button" class="btn sm ghost later-btn" data-shelf="' + j.id + '" data-to="' + (j.later ? 'main' : 'later') + '">' + (j.later ? '↩ Main list' : '⏳ Later') + '</button>') +
+    (j.hidden ? '<button type="button" class="btn sm ghost" data-rm="' + j.id + '" data-to="0">↩ Restore</button>' : (a && a.status !== 'saved' ? '' : '<button type="button" class="btn sm ghost rm-btn" data-rm="' + j.id + '" data-to="1" title="Not interested: remove from your lists">✕ Remove</button><button type="button" class="btn sm ghost later-btn" data-shelf="' + j.id + '" data-to="' + (j.later ? 'main' : 'later') + '">' + (j.later ? '↩ Main list' : '⏳ Later') + '</button>')) +
     '</div></article>';
 }
 /** "Later" / "Main list" buttons on job cards: move without reloading the page. */
@@ -499,6 +501,19 @@ document.addEventListener('click', function (e) {
     if (card) { card.style.transition = 'opacity .25s'; card.style.opacity = '0'; }
     setTimeout(function () { if (ROUTE === '/jobs') drawResults(); else render(ROUTE); }, 260);
     toast(to === 'later' ? 'Moved to Think to apply' : 'Back on your main list');
+  }, function () { b.disabled = false; });
+});
+/** "Remove" / "Restore" buttons on job cards. */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-rm]'); if (!b) return;
+  var id = +b.dataset.rm, on = b.dataset.to === '1', card = b.closest('.job');
+  b.disabled = true;
+  call('apiHide', id, on).then(function () {
+    JOBS[id].hidden = on;
+    logLocal('you', (on ? 'Removed: ' : 'Restored: ') + JOBS[id].title + ' · ' + JOBS[id].company, id);
+    if (card) { card.style.transition = 'opacity .25s'; card.style.opacity = '0'; }
+    setTimeout(function () { if (ROUTE === '/jobs') viewJobs($('#view')); else render(ROUTE); }, 260);
+    toast(on ? 'Removed. It is under the Removed tab if you change your mind' : 'Restored to your lists');
   }, function () { b.disabled = false; });
 });
 function logLocal(kind, text, jobId) { (D.activity = D.activity || []).unshift({ at: new Date().toISOString(), kind: kind, text: text, job_id: jobId }); drawBell(); }
@@ -578,20 +593,20 @@ function pollRefresh(delay) {
       if (st.data) { load(st.data); if (!/^\/job\//.test(ROUTE)) render(ROUTE); }
       if (st.state === 'error') { toast('Refresh failed: ' + st.error); return; }
       var x = st.result || {};
-      toast(x.busy ? 'A refresh was already running' : (x.new || 0) + ' new jobs · ' + (x.discovered || 0) + ' new companies found' + (x.partial ? ' (the rest continues next run)' : ''));
+      toast(x.busy ? 'A refresh was already running' : 'Checked ' + (x.boards || 0) + ' career pages: ' + (x.new || 0) + ' new jobs' + (x.discovered ? ' · ' + x.discovered + ' new companies' : '') + (x.new ? '' : '. Companies post slowly; it also checks by itself every 4 hours') + (x.partial ? ' (the rest continues next run)' : ''));
     }, function () { pollRefresh(); });
   }, delay === undefined ? 5000 : delay);
 }
 
 /* ---------------------------------------------------------------- jobs list */
 var PAGE_SIZE = 25;
-function defaultFilters() { return { q: '', country: '', state: '', city: '', wt: [], role: [], min: 40, posted: '', sort: 'match', hidden: false, applied: false, page: 1, tab: 'main' }; }
+function defaultFilters() { return { q: '', country: '', state: '', city: '', wt: [], role: [], min: 0, posted: '', sort: 'match', applied: false, page: 1, tab: 'main' }; }
 function filtered() {
   var cutoff = F.posted ? Date.now() - (+F.posted) * 864e5 : 0, q = F.q.toLowerCase();
   var list = D.jobs.filter(function (j) {
     var a = APPS[j.id];
-    if (!F.hidden && j.hidden) return false;
-    if (!!j.later !== (F.tab === 'later')) return false;
+    if (!!j.hidden !== (F.tab === 'removed')) return false;
+    if (F.tab !== 'removed' && !!j.later !== (F.tab === 'later')) return false;
     if (!F.applied && a && a.status !== 'saved') return false;
     if (F.country && (j.country || '_') !== F.country) return false;
     if (F.state && j.state !== F.state) return false;
@@ -619,11 +634,14 @@ function viewJobs(v) {
   var inC = vis.filter(function (j) { return !F.country || (j.country || '_') === F.country; });
   var inS = inC.filter(function (j) { return !F.state || j.state === F.state; });
   var chip = function (k, val, label) { return '<button type="button" class="chip' + (F[k].indexOf(val) >= 0 ? ' on' : '') + '" data-k="' + k + '" data-v="' + val + '">' + label + '</button>'; };
-  var nLater = D.jobs.filter(function (j) { return j.later && !j.hidden && !(APPS[j.id] && APPS[j.id].status !== 'saved'); }).length;
+  var done = function (j) { return APPS[j.id] && APPS[j.id].status !== 'saved'; };
+  var nLater = D.jobs.filter(function (j) { return j.later && !j.hidden && !done(j); }).length;
+  var nRemoved = D.jobs.filter(function (j) { return j.hidden; }).length;
   v.innerHTML = '<div class="jobs-head"><div class="row between"><h1 style="margin:0;font-size:28px">Jobs</h1><div class="row" style="gap:8px"><button class="btn ghost f-toggle" id="f-tog">Filters</button><button class="btn ghost" id="refresh">Refresh now</button></div></div>' +
     '<div class="tabs" role="tablist"><button role="tab" class="tab' + (F.tab === 'main' ? ' on' : '') + '" data-tab="main" aria-selected="' + (F.tab === 'main') + '">Main list</button>' +
       '<button role="tab" class="tab' + (F.tab === 'later' ? ' on' : '') + '" data-tab="later" aria-selected="' + (F.tab === 'later') + '">⏳ Think to apply <span class="tcount">' + nLater + '</span></button>' +
-      '<span class="small muted" id="res-count" style="margin-left:auto"></span></div></div>' +
+      '<button role="tab" class="tab' + (F.tab === 'removed' ? ' on' : '') + '" data-tab="removed" aria-selected="' + (F.tab === 'removed') + '">✕ Removed <span class="tcount">' + nRemoved + '</span></button>' +
+      '<span class="small muted" id="res-count" style="margin-left:auto"></span></div><div class="tiny muted" id="why-count" style="margin-top:6px"></div></div>' +
     '<div class="row" style="align-items:flex-start;gap:22px;margin-top:14px">' +
     '<aside class="filters' + (F.open ? ' open' : '') + '"><div class="card">' +
       '<label class="f">Search<input class="input" id="f-q" type="search" placeholder="title, company, skill…" value="' + esc(F.q) + '"></label>' +
@@ -635,8 +653,7 @@ function viewJobs(v) {
       '<label class="f">Minimum match: <span id="f-min-out">' + F.min + '</span>%<input id="f-min" type="range" min="0" max="100" step="5" value="' + F.min + '" style="width:100%"></label>' +
       '<label class="f">Posted within<select class="input" id="f-posted">' + [['', 'Any time'], ['1', '24 hours'], ['3', '3 days'], ['7', '7 days'], ['30', '30 days']].map(function (o) { return '<option value="' + o[0] + '"' + (F.posted === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="f">Sort by<select class="input" id="f-sort">' + [['match', 'Best match'], ['new', 'Newest'], ['salary', 'Salary']].map(function (o) { return '<option value="' + o[0] + '"' + (F.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-      '<label class="small" style="display:flex;gap:8px;margin-bottom:6px"><input type="checkbox" id="f-applied"' + (F.applied ? ' checked' : '') + '> Show applied</label>' +
-      '<label class="small" style="display:flex;gap:8px;margin-bottom:12px"><input type="checkbox" id="f-hidden"' + (F.hidden ? ' checked' : '') + '> Show hidden</label>' +
+      '<label class="small" style="display:flex;gap:8px;margin-bottom:12px"><input type="checkbox" id="f-applied"' + (F.applied ? ' checked' : '') + '> Show applied</label>' +
       '<button class="btn ghost sm" id="f-reset" style="width:100%">Reset filters</button>' +
     '</div></aside><section class="results" id="results"></section></div>';
   var upd = function (re) { F.page = 1; if (re) viewJobs(v); else drawResults(); };
@@ -648,7 +665,6 @@ function viewJobs(v) {
   $('#f-posted').onchange = function () { F.posted = this.value; upd(); };
   $('#f-sort').onchange = function () { F.sort = this.value; upd(); };
   $('#f-applied').onchange = function () { F.applied = this.checked; upd(); };
-  $('#f-hidden').onchange = function () { F.hidden = this.checked; upd(); };
   $('#f-reset').onclick = function () { F = defaultFilters(); viewJobs(v); };
   $$('.chip[data-k]').forEach(function (b) { b.onclick = function () { var arr = F[b.dataset.k], i = arr.indexOf(b.dataset.v); if (i >= 0) arr.splice(i, 1); else arr.push(b.dataset.v); b.classList.toggle('on'); upd(); }; });
   $('#refresh').onclick = doRefresh;
@@ -660,6 +676,19 @@ function drawResults() {
   var list = filtered(), pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE)), el = $('#results');
   F.page = Math.min(Math.max(1, F.page), pages);
   var start = (F.page - 1) * PAGE_SIZE, shown = list.slice(start, start + PAGE_SIZE);
+  var wc = $('#why-count');
+  if (wc) {
+    var all = D.jobs.length, ap = 0, lt = 0, rm = 0, low = 0;
+    D.jobs.forEach(function (j) { var a = APPS[j.id];
+      if (j.hidden) rm++; else if (a && a.status !== 'saved') ap++; else if (j.later) lt++; else if (j.match_score < F.min) low++; });
+    var base = D.jobs.filter(function (j) { var a = APPS[j.id]; return !j.hidden && !j.later && (F.applied || !(a && a.status !== 'saved')) && j.match_score >= F.min; }).length;
+    var oth = F.tab === 'main' ? base - list.length : 0;
+    wc.innerHTML = all + ' jobs in your sheet: ' + ap + ' applied' + (ap && !F.applied ? ' (<a href="#" id="wc-ap">show</a>)' : '') + ' · ' + lt + ' think to apply · ' + rm + ' removed' +
+      (low ? ' · ' + low + ' below ' + F.min + '% match (<a href="#" id="wc-low">show</a>)' : '') + (oth > 0 ? ' · ' + oth + ' hidden by your filters (<a href="#" id="wc-reset">clear</a>)' : '');
+    var l1 = $('#wc-ap'); if (l1) l1.onclick = function (e) { e.preventDefault(); F.applied = true; F.tab = 'main'; viewJobs($('#view')); };
+    var l2 = $('#wc-low'); if (l2) l2.onclick = function (e) { e.preventDefault(); F.min = 0; viewJobs($('#view')); };
+    var l3 = $('#wc-reset'); if (l3) l3.onclick = function (e) { e.preventDefault(); var t = F.tab; F = defaultFilters(); F.tab = t; viewJobs($('#view')); };
+  }
   var rc = $('#res-count'); if (rc) rc.textContent = list.length ? 'Showing ' + (start + 1) + '–' + (start + shown.length) + ' of ' + list.length : '0 jobs';
   var pager = '';
   if (pages > 1) {
@@ -668,7 +697,7 @@ function drawResults() {
       nums.map(function (x) { return x === '…' ? '<span class="pg-gap">…</span>' : '<button class="pg' + (x === F.page ? ' on' : '') + '" data-pg="' + x + '"' + (x === F.page ? ' aria-current="page"' : '') + '>' + x + '</button>'; }).join('') +
       '<button class="pg" data-pg="' + (F.page + 1) + '"' + (F.page === pages ? ' disabled' : '') + ' aria-label="Next page">›</button></nav>';
   }
-  var empty = F.tab === 'later' ? 'Nothing here. Jobs you move with ⏳ Later, and jobs asking for much more experience than you have, wait here.' : 'No jobs match these filters. Try widening them, or lower the minimum match.';
+  var empty = F.tab === 'removed' ? 'Nothing removed. Use ✕ Remove on a job you will never apply to; it leaves your lists and waits here.' : F.tab === 'later' ? 'Nothing here. Jobs you move with ⏳ Later, and jobs asking for much more experience than you have, wait here.' : 'No jobs match these filters. Try widening them, or lower the minimum match.';
   el.innerHTML = (shown.length ? shown.map(function (j, i) { return jobCard(j, start + i + 1); }).join('') : '<div class="card empty">' + empty + '</div>') + pager;
   $$('[data-pg]', el).forEach(function (b) { b.onclick = function () { F.page = +b.dataset.pg; drawResults(); var h = $('.jobs-head'); window.scrollTo({ top: h ? h.offsetTop - 4 : 0, behavior: 'smooth' }); }; });
 }
@@ -711,11 +740,11 @@ function viewJob(id) {
       (j.ats === 'email' ? '' : ring(+j.match_score, 78)) +
       '<div class="row">' + (j.ats === 'post' && /^mailto:/.test(j.url) ? '<a class="btn" href="' + esc(composeUrl(j)) + '" target="_blank" rel="noopener" data-apply="' + j.id + '">Email your resume ↗</a>' : j.ats === 'email' ? '<a class="btn" href="' + esc(j.url) + '" target="_blank" rel="noopener">Open the email ↗</a>' : '<a class="btn" href="' + esc(j.url) + '" target="_blank" rel="noopener" data-apply="' + j.id + '">Apply on company site ↗</a>') +
       '<button type="button" class="btn ghost later-btn" data-shelf="' + j.id + '" data-to="' + (j.later ? 'main' : 'later') + '">' + (j.later ? '↩ Main list' : '⏳ Think later') + '</button>' +
-      '<button class="btn ghost" id="hide">' + (j.hidden ? 'Unhide' : 'Hide') + '</button></div>' + (j.later ? '<div class="small" style="color:#92400E;margin-top:6px">⏳ In Think to apply · ' + esc(j.later_why) + '</div>' : '') + '</div>' +
+      '<button class="btn ghost" id="hide">' + (j.hidden ? '↩ Restore' : '✕ Remove') + '</button></div>' + (j.later ? '<div class="small" style="color:#92400E;margin-top:6px">⏳ In Think to apply · ' + esc(j.later_why) + '</div>' : '') + '</div>' +
     '<div class="tabs" role="tablist">' + [['overview', 'Overview'], ['tailor', 'Tailor my resume'], ['prep', 'Prepare for interview']].map(function (t) { return '<button role="tab" data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
     '<div id="tabbody"></div>';
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { viewJob.tab = b.dataset.tab; viewJob(id); }; });
-  $('#hide').onclick = function () { j.hidden = !j.hidden; call('apiHide', id, j.hidden); toast(j.hidden ? 'Hidden from your lists' : 'Visible again'); viewJob(id); };
+  $('#hide').onclick = function () { j.hidden = !j.hidden; call('apiHide', id, j.hidden); logLocal('you', (j.hidden ? 'Removed: ' : 'Restored: ') + j.title + ' · ' + j.company, id); toast(j.hidden ? 'Removed from your lists' : 'Restored to your lists'); viewJob(id); };
   var body = $('#tabbody');
   if (tab === 'tailor') { viewTailor(body, id); return; }
   if (tab === 'prep') { viewPrep(body, id); return; }
